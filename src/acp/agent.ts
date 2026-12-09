@@ -16,6 +16,8 @@ import {
   type NewSessionRequest,
   type PromptRequest,
   type PromptResponse,
+  type ResumeSessionRequest,
+  type ResumeSessionResponse,
   type SessionConfigOption,
   type SessionInfo,
   type SetSessionConfigOptionRequest,
@@ -314,7 +316,9 @@ export class PiAcpAgent implements ACPAgent {
           // Enables a native session picker in clients that support it.
           list: {},
           close: {},
-          delete: {}
+          delete: {},
+          // Reopens a session like `session/load`, but without replaying its history.
+          resume: {}
         }
       }
     }
@@ -1026,6 +1030,17 @@ export class PiAcpAgent implements ACPAgent {
   }
 
   async loadSession(params: LoadSessionRequest): Promise<LoadSessionResponse> {
+    return this.reopenSession(params, { replayHistory: true })
+  }
+
+  async resumeSession(params: ResumeSessionRequest): Promise<ResumeSessionResponse> {
+    return this.reopenSession(params, { replayHistory: false })
+  }
+
+  private async reopenSession(
+    params: LoadSessionRequest | ResumeSessionRequest,
+    opts: { replayHistory: boolean }
+  ): Promise<LoadSessionResponse> {
     if (!isAbsolute(params.cwd)) {
       throw RequestError.invalidParams(`cwd must be an absolute path: ${params.cwd}`)
     }
@@ -1072,6 +1087,10 @@ export class PiAcpAgent implements ACPAgent {
       // A toolResult message carries only the output; the call's arguments live on the assistant
       // message's toolCall block with the same id. Keep them so replayed tool calls show what ran.
       const toolInputs = new Map<string, unknown>()
+
+      // `session/load` replays the full conversation history; `session/resume` must not.
+      const data = opts.replayHistory ? ((await proc.getMessages()) as any) : null
+      const messages = Array.isArray(data?.messages) ? data.messages : []
 
       for (const m of messages) {
         const role = String(m?.role ?? '')
