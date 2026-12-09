@@ -13,7 +13,7 @@ function setup(formElicitation = true) {
     mcpServers: [],
     proc: proc as any,
     conn: asAgentConn(conn),
-    fileCommands: [],
+
     formElicitation
   })
   return { conn, proc }

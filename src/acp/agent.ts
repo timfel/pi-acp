@@ -1094,15 +1094,12 @@ export class PiAcpAgent implements ACPAgent {
         sessionFile: stored.sessionFile
       })
 
-      const data = (await proc.getMessages()) as any
+      // `session/load` replays the full conversation history; `session/resume` must not.
+      const data = opts.replayHistory ? ((await proc.getMessages()) as any) : null
       const messages = Array.isArray(data?.messages) ? data.messages : []
       // A toolResult message carries only the output; the call's arguments live on the assistant
       // message's toolCall block with the same id. Keep them so replayed tool calls show what ran.
       const toolInputs = new Map<string, unknown>()
-
-      // `session/load` replays the full conversation history; `session/resume` must not.
-      const data = opts.replayHistory ? ((await proc.getMessages()) as any) : null
-      const messages = Array.isArray(data?.messages) ? data.messages : []
 
       for (const m of messages) {
         const role = String(m?.role ?? '')

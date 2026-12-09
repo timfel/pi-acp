@@ -996,7 +996,16 @@ export class PiAcpSession {
         const message = ev.message
         const customText = displayedCustomMessageText(message)
         if (customText) {
-          this.emit({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: customText } }, message)
+          // fork: agent-shell restyles extension messages by their custom type, so tag them.
+          const customType = (message as { customType?: unknown } | undefined)?.customType
+          this.emit(
+            {
+              sessionUpdate: 'agent_message_chunk',
+              content: { type: 'text', text: customText },
+              ...(typeof customType === 'string' ? { _meta: { piAcp: { customType } } } : {})
+            },
+            message
+          )
         }
         if (
           !this.pendingTurn ||

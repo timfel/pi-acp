@@ -1,4 +1,4 @@
-import type { AgentSideConnection } from '@agentclientprotocol/sdk'
+import type { AgentSideConnection, CreateElicitationResponse } from '@agentclientprotocol/sdk'
 import type { PiRpcEvent, PiSessionStats } from '../../src/pi-rpc/process.js'
 
 type SessionUpdateMsg = Parameters<AgentSideConnection['sessionUpdate']>[0]
@@ -15,10 +15,10 @@ export class FakeAgentSideConnection {
   /** What `unstable_createElicitation` resolves with; an Error is thrown instead. */
   nextElicitationResponse: unknown | Error = { action: 'cancel' }
 
-  async unstable_createElicitation(params: unknown): Promise<unknown> {
+  async unstable_createElicitation(params: unknown): Promise<CreateElicitationResponse> {
     this.elicitationRequests.push(params)
     if (this.nextElicitationResponse instanceof Error) throw this.nextElicitationResponse
-    return this.nextElicitationResponse
+    return this.nextElicitationResponse as CreateElicitationResponse
   }
 
   async sessionUpdate(msg: SessionUpdateMsg): Promise<void> {
